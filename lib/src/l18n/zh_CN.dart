@@ -556,6 +556,8 @@ class zh_CN {
       'disableGestureWhenScrolling': '滚动时禁用手势',
       'turnPageMode': '翻页模式',
       'turnPageModeHint': '移动至下一屏幕还是下一图片',
+      'lanczosUpscale': '放大阅读页面时使用高质量缩放',
+      'lanczosAntiRing': '抗振铃强度',
       'enableImageMaxKilobytes': '开启图片压缩',
       'imageMaxKilobytes': '图片大小限制',
       'imageMaxKilobytesHint': '超过此大小的图片将会被压缩',

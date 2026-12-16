@@ -562,6 +562,8 @@ class ru_RU {
       'disableGestureWhenScrolling': 'Отключить жесты при прокрутке',
       'turnPageMode': 'Режим перелистывания',
       'turnPageModeHint': 'К следующему экрану или изображению',
+      'lanczosUpscale': 'Использовать при увеличении страниц в режиме чтения',
+      'lanczosAntiRing': 'Подавление ореолов',
       'enableImageMaxKilobytes': 'Включить сжатие изображений',
       'imageMaxKilobytes': 'Макс. размер изображения (КБ)',
       'imageMaxKilobytesHint': 'Изображения больше этого размера будут сжаты',

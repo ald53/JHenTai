@@ -18,6 +18,8 @@ import 'dart:io' as io;
 
 import 'dart:ui' as ui;
 
+import 'lanczos_page.dart';
+import '../setting/read_setting.dart';
 import '../service/gallery_download/download_path_resolver.dart';
 import '../service/gallery_download/gallery_download_service.dart';
 
@@ -42,6 +44,7 @@ class EHImage extends StatefulWidget {
   final List<BoxShadow>? shadows;
   final bool forceFadeIn;
   final int? maxBytes;
+  final double? lanczosAntiRing;
 
   final LoadingProgressWidgetBuilder? loadingProgressWidgetBuilder;
   final FailedWidgetBuilder? failedWidgetBuilder;
@@ -72,6 +75,7 @@ class EHImage extends StatefulWidget {
     this.shadows,
     this.forceFadeIn = false,
     this.maxBytes,
+    this.lanczosAntiRing,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
     this.loadingProgressWidgetBuilder,
@@ -97,6 +101,7 @@ class EHImage extends StatefulWidget {
     this.shadows,
     this.forceFadeIn = false,
     this.maxBytes,
+    this.lanczosAntiRing,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
     this.loadingProgressWidgetBuilder,
@@ -353,6 +358,21 @@ class _EHImageState extends State<EHImage> {
       Size(widget.containerWidth ?? double.infinity, widget.containerHeight ?? double.infinity),
     );
 
+    final double? antiRing = widget.lanczosAntiRing;
+    final info = state.extendedImageInfo;
+    if (antiRing != null && info != null && widget.fit == BoxFit.contain) {
+      return LanczosPage(
+        image: info.image,
+        width: fittedSizes.destination.width == 0 ? null : fittedSizes.destination.width,
+        height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,
+        scale: info.scale,
+        antiRing: antiRing,
+        upFilter: readSetting.upFilter.value,
+        downFilter: readSetting.downFilter.value,
+        upBlur: readSetting.upBlur.value / 100,
+        downBlur: readSetting.downBlur.value / 100,
+      );
+    }
     return ExtendedRawImage(
       image: state.extendedImageInfo?.image,
       height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,

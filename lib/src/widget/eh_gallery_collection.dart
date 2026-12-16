@@ -16,6 +16,7 @@ import 'eh_gallery_waterflow_card.dart';
 /// Act as a List or WaterfallFlow according to Style Setting
 Widget EHGalleryCollection({
   Key? key,
+  Set<int> visited = const {},
   required BuildContext context,
   required List<Gallery> galleries,
   required ListMode listMode,
@@ -25,6 +26,11 @@ Widget EHGalleryCollection({
   CardContextMenuCallback? handleSecondaryTapCard,
   VoidCallback? handleLoadMore,
 }) {
+  Widget mark(int i,Widget child) => !visited.contains(galleries[i].gid) ? child :
+      Opacity(opacity:0.56,child:ColorFiltered(colorFilter:const ColorFilter.matrix([
+        .213,.715,.072,0,0, .213,.715,.072,0,0, .213,.715,.072,0,0, 0,0,0,1,0
+      ]),child:child));
+
   Widget _buildGalleryList() {
     /// use FlutterSliverList to [keepPosition] when insert items at top
     return FlutterSliverList(
@@ -42,7 +48,7 @@ Widget EHGalleryCollection({
                   )
                 : null,
             padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-            child: EHGalleryListCard(
+            child: mark(index,EHGalleryListCard(
               gallery: galleries[index],
               downloaded: galleryDownloadService.containGallery(galleries[index].gid) || archiveDownloadService.containArchive(galleries[index].gid),
               listMode: listMode,
@@ -50,7 +56,7 @@ Widget EHGalleryCollection({
               handleLongPressCard: handleLongPressCard == null ? null : (gallery, position) => handleLongPressCard(gallery, position),
               handleSecondaryTapCard: handleSecondaryTapCard == null ? null : (gallery, position) => handleSecondaryTapCard(gallery, position),
               withTags: listMode == ListMode.listWithTags || listMode == ListMode.flat,
-            ),
+            )),
           );
         },
         childCount: galleries.length,
@@ -83,14 +89,14 @@ Widget EHGalleryCollection({
               SchedulerBinding.instance.addPostFrameCallback((_) => handleLoadMore());
             }
 
-            return EHGalleryWaterFlowCard(
+            return mark(index,EHGalleryWaterFlowCard(
               gallery: galleries[index],
               downloaded: galleryDownloadService.containGallery(galleries[index].gid) || archiveDownloadService.containArchive(galleries[index].gid),
               listMode: listMode,
               handleTapCard: handleTapCard,
               handleLongPressCard: handleLongPressCard == null ? null : (gallery, position) => handleLongPressCard(gallery, position),
               handleSecondaryTapCard: handleSecondaryTapCard == null ? null : (gallery, position) => handleSecondaryTapCard(gallery, position),
-            );
+            ));
           },
           childCount: galleries.length,
         ),

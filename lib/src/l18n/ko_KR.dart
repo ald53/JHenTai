@@ -556,6 +556,8 @@ class ko_KR {
       'disableGestureWhenScrolling': 'Disable Gesture When Scrolling',
       'turnPageMode': '페이지 넘기기 모드',
       'turnPageModeHint': '화면 기준 혹은 이미지 기준',
+      'lanczosUpscale': '페이지를 확대할 때 고품질 크기 조정 사용',
+      'lanczosAntiRing': '링잉 억제',
       'enableImageMaxKilobytes': 'Enable Image Compression',
       'imageMaxKilobytes': 'Image Max Size',
       'imageMaxKilobytesHint': 'Images larger than this size will be compressed',

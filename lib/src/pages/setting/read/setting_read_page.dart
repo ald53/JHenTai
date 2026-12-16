@@ -26,6 +26,32 @@ class SettingReadPage extends StatelessWidget {
 
   SettingReadPage({Key? key}) : super(key: key);
 
+  Widget _scaler(bool up) {
+    const names = ['EWA LanczosSharp','EWA LanczosSoft','haasnsoft','Mitchell','Catmull-Rom','EWA Lanczos','System'];
+    final mode = up ? readSetting.upFilter : readSetting.downFilter;
+    final blur = up ? readSetting.upBlur : readSetting.downBlur;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      ListTile(title: Text(up ? 'Upscale' : 'Downscale'),
+        trailing: DropdownButton<int>(
+          value: mode.value,
+          items: [for (int i=0;i<names.length;i++) DropdownMenuItem(value:i,child:Text(names[i]))],
+          onChanged: (i) {
+            if (i==null) return;
+            mode.value=i;
+            blur.value=(!up && i==1) ? 115 : 100;
+            readSetting.saveBeanConfig();
+          })),
+      if(mode.value!=6) ListTile(
+        title: Text('Blur × ${(blur.value/100).toStringAsFixed(2)}'),
+        trailing: IconButton(tooltip:'Reset blur',icon:const Icon(Icons.restore),onPressed:(){
+          blur.value=(!up && mode.value==1)?115:100;
+          readSetting.saveBeanConfig();
+        }),
+        subtitle: Slider(min:85,max:130,divisions:45,value:blur.value.toDouble(),
+          onChanged:(v)=>blur.value=v.round(),onChangeEnd:(_)=>readSetting.saveBeanConfig())),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,6 +75,30 @@ class SettingReadPage extends StatelessWidget {
                   _buildEnableTapDragToScaleUp().center(),
                   _buildEnableBottomMenu().center(),
                   _buildTapZoneStyle(context).center(),
+                  if (GetPlatform.isWindows) ...[
+                    SwitchListTile(
+                      title: const Text('Reader image scaling'),
+                      subtitle: const Text('Automatic at zoom and fit. Native size stays unchanged.'),
+                      value: readSetting.enableLanczos.value,
+                      onChanged: readSetting.saveEnableLanczos,
+                    ).center(),
+                    if (readSetting.enableLanczos.value) ...[
+                      _scaler(true).center(),
+                      _scaler(false).center(),
+                      ListTile(
+                        title: Text('lanczosAntiRing'.tr),
+                        trailing: Text('${readSetting.lanczosAntiRingPercent.value}%'),
+                        subtitle: Slider(
+                          min: 0,
+                          max: 100,
+                          divisions: 20,
+                          value: readSetting.lanczosAntiRingPercent.value.toDouble(),
+                          onChanged: (value) => readSetting.lanczosAntiRingPercent.value = value.round(),
+                          onChangeEnd: readSetting.saveLanczosAntiRing,
+                        ),
+                      ).center(),
+                    ],
+                  ],
                   _buildEnableImageMaxKilobytes().center(),
                   if (readSetting.enableMaxImageKilobyte.isTrue) _buildImageMaxKilobytes(context).fadeIn(const Key('imageMaxKilobytes')).center(),
                   if (GetPlatform.isDesktop) _buildUseThirdPartyViewer().center(),

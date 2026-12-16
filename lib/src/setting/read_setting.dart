@@ -46,6 +46,15 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
   RxBool displayFirstPageAlone = true.obs;
   RxBool portraitDisplayFirstPageAlone = true.obs;
   RxBool landscapeDisplayFirstPageAlone = true.obs;
+  final upFilter = 0.obs;
+  final downFilter = 1.obs;
+  final upBlur = 100.obs;
+  final downBlur = 115.obs;
+  final enableLanczos = true.obs;
+  final lanczosAntiRingPercent = 80.obs;
+
+  double? get pageAntiRing => GetPlatform.isWindows && enableLanczos.value ? lanczosAntiRingPercent.value / 100 : null;
+
   RxBool enableMaxImageKilobyte =
       (GetPlatform.isDesktop || PlatformDispatcher.instance.views.first.physicalSize.width / PlatformDispatcher.instance.views.first.devicePixelRatio >= 600)
           ? false.obs
@@ -158,6 +167,12 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
     displayFirstPageAlone.value = map['displayFirstPageAlone'] ?? displayFirstPageAlone.value;
     portraitDisplayFirstPageAlone.value = map['portraitDisplayFirstPageAlone'] ?? map['displayFirstPageAlone'] ?? portraitDisplayFirstPageAlone.value;
     landscapeDisplayFirstPageAlone.value = map['landscapeDisplayFirstPageAlone'] ?? map['displayFirstPageAlone'] ?? landscapeDisplayFirstPageAlone.value;
+    upFilter.value = ((map['upFilter'] as num?) ?? 0).clamp(0, 6).round();
+    downFilter.value = ((map['downFilter'] as num?) ?? 1).clamp(0, 6).round();
+    upBlur.value = ((map['upBlur'] as num?) ?? 100).clamp(85, 130).round();
+    downBlur.value = ((map['downBlur'] as num?) ?? 115).clamp(85, 130).round();
+    enableLanczos.value = map['enableLanczos'] ?? true;
+    lanczosAntiRingPercent.value = ((map['lanczosAntiRingPercent'] as num?) ?? 80).clamp(0, 100).round();
     enableMaxImageKilobyte.value = map['enableMaxImageKilobyte'] ?? enableMaxImageKilobyte.value;
     maxImageKilobyte.value = map['maxImageKilobyte'] ?? maxImageKilobyte.value;
     enableOrientationSpecificReadDirection.value = map['enableOrientationSpecificReadDirection'] ?? enableOrientationSpecificReadDirection.value;
@@ -202,6 +217,12 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
       'displayFirstPageAlone': displayFirstPageAlone.value,
       'portraitDisplayFirstPageAlone': portraitDisplayFirstPageAlone.value,
       'landscapeDisplayFirstPageAlone': landscapeDisplayFirstPageAlone.value,
+      'upFilter': upFilter.value,
+      'downFilter': downFilter.value,
+      'upBlur': upBlur.value,
+      'downBlur': downBlur.value,
+      'enableLanczos': enableLanczos.value,
+      'lanczosAntiRingPercent': lanczosAntiRingPercent.value,
       'enableMaxImageKilobyte': enableMaxImageKilobyte.value,
       'maxImageKilobyte': maxImageKilobyte.value,
       'enableOrientationSpecificReadDirection': enableOrientationSpecificReadDirection.value,
@@ -425,6 +446,16 @@ class ReadSetting with JHLifeCircleBeanWithConfigStorage implements JHLifeCircle
   Future<void> saveLandscapeDisplayFirstPageAlone(bool value) async {
     log.debug('saveLandscapeDisplayFirstPageAlone:$value');
     landscapeDisplayFirstPageAlone.value = value;
+    await saveBeanConfig();
+  }
+
+  Future<void> saveEnableLanczos(bool value) async {
+    enableLanczos.value = value;
+    await saveBeanConfig();
+  }
+
+  Future<void> saveLanczosAntiRing(double value) async {
+    lanczosAntiRingPercent.value = value.round();
     await saveBeanConfig();
   }
 

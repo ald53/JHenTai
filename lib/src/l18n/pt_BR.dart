@@ -557,6 +557,8 @@ class pt_BR {
       'enableBottomMenu': 'Enable Bottom Menu',
       'turnPageMode': 'Modo de virar página',
       'turnPageModeHint': 'Para a próxima tela ou próxima imagem',
+      'lanczosUpscale': 'Usar ao ampliar páginas no leitor',
+      'lanczosAntiRing': 'Redução de halos',
       'enableImageMaxKilobytes': 'Enable Image Compression',
       'imageMaxKilobytes': 'Image Max Size',
       'imageMaxKilobytesHint': 'Images larger than this size will be compressed',

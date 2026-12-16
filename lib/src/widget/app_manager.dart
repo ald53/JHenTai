@@ -1,4 +1,6 @@
 import 'dart:ui';
+import 'package:flutter/services.dart';
+import 'open_gallery_url.dart';
 
 import 'package:blur/blur.dart';
 import 'package:flutter/material.dart';
@@ -131,7 +133,9 @@ class _AppManagerState extends State<AppManager> with WidgetsBindingObserver {
               blur: 100,
               blurColor: GetPlatform.isAndroid ? Colors.white : Colors.grey.shade600,
               colorOpacity: 1,
-              child: widget.child,
+              child: CallbackShortcuts(bindings: {
+              if(GetPlatform.isWindows) const SingleActivator(LogicalKeyboardKey.keyL,control:true,includeRepeats:false): openReaderLink,
+            },child:widget.child),
             )
           : widget.child,
     );

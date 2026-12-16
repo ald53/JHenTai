@@ -556,6 +556,8 @@ class zh_TW {
       'disableGestureWhenScrolling': '滾動時停用手勢',
       'turnPageMode': '翻頁模式',
       'turnPageModeHint': '移動至下一螢幕還是下一圖片',
+      'lanczosUpscale': '放大閱讀頁面時使用高品質縮放',
+      'lanczosAntiRing': '抗振鈴強度',
       'enableImageMaxKilobytes': '開啟圖片壓縮',
       'imageMaxKilobytes': '圖片大小限制',
       'imageMaxKilobytesHint': '超過此大小的圖片將會被壓縮',

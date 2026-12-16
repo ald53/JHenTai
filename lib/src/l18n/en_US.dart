@@ -556,6 +556,8 @@ class en_US {
       'disableGestureWhenScrolling': 'Disable Gesture When Scrolling',
       'turnPageMode': 'Turn Page Mode',
       'turnPageModeHint': 'To next screen or next image',
+      'lanczosUpscale': 'Upscale reader pages when enlarged',
+      'lanczosAntiRing': 'Anti-ringing',
       'enableImageMaxKilobytes': 'Enable Image Compression',
       'imageMaxKilobytes': 'Image Max Size',
       'imageMaxKilobytesHint': 'Images larger than this size will be compressed',
