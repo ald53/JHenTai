@@ -9,9 +9,24 @@ import 'package:jhentai/src/widget/loading_state_indicator.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 
 import '../model/gallery.dart';
+import '../setting/preference_setting.dart';
 import 'eh_gallery_list_card_.dart';
 import '../setting/style_setting.dart';
 import 'eh_gallery_waterflow_card.dart';
+
+// Interpolate from identity to luminance without changing alpha.
+ColorFilter? readGalleryFilter(int percent) {
+  if (percent == 0) return null;
+  final t = percent / 100;
+  final keep = 1 - t;
+  final r = .213 * t, g = .715 * t, b = .072 * t;
+  return ColorFilter.matrix([
+    keep + r, g, b, 0, 0,
+    r, keep + g, b, 0, 0,
+    r, g, keep + b, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+}
 
 /// Act as a List or WaterfallFlow according to Style Setting
 Widget EHGalleryCollection({
@@ -26,14 +41,10 @@ Widget EHGalleryCollection({
   CardContextMenuCallback? handleSecondaryTapCard,
   VoidCallback? handleLoadMore,
 }) {
-  // Mix half the original RGB with half its luminance. Keep alpha unchanged.
-  Widget mark(int i, Widget child) => !readIds.contains(galleries[i].gid) ? child :
-      ColorFiltered(colorFilter: const ColorFilter.matrix([
-        .6065, .3575, .036, 0, 0,
-        .1065, .8575, .036, 0, 0,
-        .1065, .3575, .536, 0, 0,
-        0, 0, 0, 1, 0,
-      ]), child: child);
+  final filter = readIds.isEmpty ? null : readGalleryFilter(preferenceSetting.readGrayscale.value);
+  Widget mark(int i, Widget child) => filter == null || !readIds.contains(galleries[i].gid)
+      ? child
+      : ColorFiltered(colorFilter: filter, child: child);
 
   Widget _buildGalleryList() {
     /// use FlutterSliverList to [keepPosition] when insert items at top

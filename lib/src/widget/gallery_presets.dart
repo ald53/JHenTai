@@ -122,6 +122,8 @@ class GalleryPresets extends StatelessWidget {
                       ]);
                     }))),
         IconButton(tooltip: 'Save current filters', onPressed: () => namePreset(), icon: const Icon(Icons.add)),
+        IconButton(tooltip: 'filter'.tr, icon: const Icon(Icons.filter_alt_outlined, size: 28), onPressed: logic.handleTapFilterButton),
+        const SizedBox(width: 14),
         ValueListenableBuilder<bool>(
             valueListenable: dimRead,
             builder: (_, v, child) => IconButton(

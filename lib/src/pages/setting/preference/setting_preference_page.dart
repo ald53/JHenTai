@@ -38,6 +38,7 @@ class SettingPreferencePage extends StatelessWidget {
               if (styleSetting.isInV2Layout) _buildShowBottomNavigation(),
               if (styleSetting.isInV2Layout || styleSetting.actualLayout == LayoutMode.desktop) _buildHideScroll2TopButton(),
               _buildPreloadGalleryCover(),
+              if (GetPlatform.isWindows) _buildReadGrayscale(),
               _buildEnableSwipeBackGesture(),
               if (styleSetting.isInV2Layout) _buildEnableLeftMenuDrawerGesture(),
               if (styleSetting.isInV2Layout) _buildQuickSearch(),
@@ -60,6 +61,23 @@ class SettingPreferencePage extends StatelessWidget {
             ],
           ).withListTileTheme(context),
         ),
+      ),
+    );
+  }
+
+  Widget _buildReadGrayscale() {
+    final percent = preferenceSetting.readGrayscale;
+    return ListTile(
+      title: const Text('Read gallery grayscale'),
+      trailing: Text('${percent.value}%'),
+      subtitle: Slider(
+        min: 0,
+        max: 100,
+        divisions: 100,
+        value: percent.value.toDouble(),
+        label: '${percent.value}%',
+        onChanged: (value) => percent.value = value.round(),
+        onChangeEnd: (_) => preferenceSetting.saveBeanConfig(),
       ),
     );
   }

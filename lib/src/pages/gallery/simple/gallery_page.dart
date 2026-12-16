@@ -13,8 +13,9 @@ class GalleryPage extends BasePage {
 
   @override
   AppBar buildAppBar(BuildContext context) => AppBar(
+      titleSpacing: 0,
       title: Align(alignment: Alignment.centerRight, child: GalleryPresets(logic)),
-      actions: [IconButton(tooltip: 'Open gallery (Ctrl+L)', icon: const Icon(Icons.link), onPressed: openReaderLink), ...buildAppBarActions()]);
+      actions: [IconButton(tooltip: 'Open gallery (Ctrl+L)', icon: const Icon(Icons.link), onPressed: openReaderLink)]);
   @override
   Widget buildGalleryCollection(BuildContext context, {Set<int> readIds = const {}}) => ValueListenableBuilder<bool>(
       valueListenable: dimRead,
