@@ -1,0 +1,43 @@
+name: EWA Plus Windows
+on:
+  push:
+    branches: [ewa-plus]
+permissions:
+  contents: read
+concurrency:
+  group: ewa-plus-windows
+  cancel-in-progress: true
+jobs:
+  windows:
+    if: github.repository == 'ald53/JHenTai'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.8'
+          cache: true
+      - name: Build Windows reader
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          flutter pub get
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          flutter build windows --release --no-pub -t lib/src/main.dart
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $folder = "build/windows/x64/runner/Release"
+          Copy-Item -Path windows/*.dll -Destination $folder -Force
+          Copy-Item LICENSE -Destination "$folder/LICENSE-JHenTai.txt"
+          Set-Content "$folder/EWA-version.txt" $env:GITHUB_SHA
+          foreach ($file in 'jhentai.exe','flutter_windows.dll','data/app.so','data/flutter_assets/shaders/ewa_lanczos.frag') {
+            if (!(Test-Path "$folder/$file")) { throw "Missing $file" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JHenTai-EWA-Plus-Windows-x64
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
