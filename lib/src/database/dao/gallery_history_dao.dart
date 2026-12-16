@@ -2,11 +2,6 @@ import 'package:drift/drift.dart';
 import 'package:jhentai/src/database/database.dart';
 
 class GalleryHistoryDao {
-  static Stream<Set<int>> watchVisited() {
-    final t=appDb.galleryHistoryV2;
-    return (appDb.selectOnly(t)..addColumns([t.gid])).watch().map((rows)=>rows.map((row)=>row.read(t.gid)!).toSet());
-  }
-
   static Future<int> selectTotalCount() {
     return appDb.galleryHistoryV2.count().getSingle();
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/rendering.dart';
+import '../../service/gallery_read_marks.dart';
 import 'dart:math';
 
 import 'package:animate_do/animate_do.dart';
@@ -873,10 +874,11 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
           builder: (_, BoxConstraints constraints) => ListView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            itemExtent: max(UIConfig.detailsPageActionExtent, (constraints.maxWidth - UIConfig.detailPagePadding * 2) / 8),
+            itemExtent: max(UIConfig.detailsPageActionExtent, (constraints.maxWidth - UIConfig.detailPagePadding * 2) / (GetPlatform.isWindows ? 9 : 8)),
             padding: EdgeInsets.zero,
             children: [
               _buildReadButton(context),
+              if (GetPlatform.isWindows) _buildReadMark(context),
               _buildDownloadButton(context),
               _buildFavoriteButton(context),
               _buildRatingButton(context),
@@ -889,6 +891,36 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
           ).enableMouseDrag(withScrollBar: false),
         ),
       ),
+    );
+  }
+
+  Future<void> _saveReadMark(int gid, bool read) async {
+    try {
+      await GalleryReadMarks.setRead(gid, read);
+    } catch (_) {
+      Get.snackbar('Read status', 'Could not save the read status.');
+    }
+  }
+
+  Widget _buildReadMark(BuildContext context) {
+    final gid = state.galleryUrl.gid;
+    return StreamBuilder<bool>(
+      key: ValueKey(gid),
+      stream: GalleryReadMarks.watch(gid),
+      builder: (_, snapshot) {
+        final read = snapshot.data == true;
+        final label = read ? 'Mark as unread' : 'Mark as read';
+        return Tooltip(
+          message: label,
+          child: IconTextButton(
+            width: UIConfig.detailsPageActionExtent,
+            icon: Icon(read ? Icons.check_circle : Icons.check_circle_outline, color: UIConfig.detailsPageActionIconColor(context)),
+            text: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1,
+                style: TextStyle(fontSize: UIConfig.detailsPageActionTextSize, color: UIConfig.detailsPageActionTextColor(context), height: 1))),
+            onPressed: snapshot.hasData ? () => _saveReadMark(gid, !read) : null,
+          ),
+        );
+      },
     );
   }
 
@@ -927,7 +959,11 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
                       height: 1,
                     ),
                   ),
-                  onPressed: disabled ? null : logic.goToReadPage,
+                  onPressed: disabled ? null : () async {
+                    final gid = state.galleryUrl.gid;
+                    await logic.goToReadPage();
+                    if (GetPlatform.isWindows) await _saveReadMark(gid, true);
+                  },
                 );
               },
             );

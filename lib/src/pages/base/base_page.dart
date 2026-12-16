@@ -161,11 +161,11 @@ abstract class BasePage<L extends BasePageLogic, S extends BasePageState> extend
     );
   }
 
-  Widget buildGalleryCollection(BuildContext context, {Set<int> visited = const {}}) {
+  Widget buildGalleryCollection(BuildContext context, {Set<int> readIds = const {}}) {
     return Obx(
       () => EHGalleryCollection(
         key: state.galleryCollectionKey,
-        visited:visited,
+        readIds:readIds,
         context: context,
         galleries: state.galleries,
         listMode: styleSetting.pageListMode[state.route] ?? styleSetting.listMode.value,

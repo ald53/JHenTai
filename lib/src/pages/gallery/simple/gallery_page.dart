@@ -16,12 +16,12 @@ class GalleryPage extends BasePage {
       title: Align(alignment: Alignment.centerRight, child: GalleryPresets(logic)),
       actions: [IconButton(tooltip: 'Open gallery (Ctrl+L)', icon: const Icon(Icons.link), onPressed: openReaderLink), ...buildAppBarActions()]);
   @override
-  Widget buildGalleryCollection(BuildContext context, {Set<int> visited = const {}}) => ValueListenableBuilder<bool>(
-      valueListenable: dimVisited,
+  Widget buildGalleryCollection(BuildContext context, {Set<int> readIds = const {}}) => ValueListenableBuilder<bool>(
+      valueListenable: dimRead,
       builder: (context, enabled, _) => !enabled
           ? super.buildGalleryCollection(context)
           : StreamBuilder<Set<int>>(
-              stream: logic.visitedIds, builder: (context, snapshot) => super.buildGalleryCollection(context, visited: snapshot.data ?? const {})));
+              stream: logic.readIds, builder: (context, snapshot) => super.buildGalleryCollection(context, readIds: snapshot.data ?? const {})));
 
   @override
   GalleryPageLogic get logic => Get.put<GalleryPageLogic>(GalleryPageLogic(), permanent: true);

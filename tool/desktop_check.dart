@@ -1,3 +1,4 @@
+import 'package:jhentai/src/service/gallery_read_marks.dart';
 import 'package:jhentai/src/pages/gallery/simple/gallery_page_logic.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -42,15 +43,20 @@ Future<void> main() async {
   for (final v in ['https://example.org/g/123/0123456789/', 'https://exhentai.org/g/123/0123456789xyz', 'bad'])
     check(parseReaderLink(v) == null, 'reject invalid URL');
   print('URL tests passed');
-  final visited = StreamIterator(GalleryHistoryDao.watchVisited());
-  check(await visited.moveNext() && visited.current.isEmpty, 'initial');
+  final ids = StreamIterator(GalleryReadMarks.watchAll());
+  check(await ids.moveNext() && ids.current.isEmpty, 'initial');
   await GalleryHistoryDao.replaceHistory(GalleryHistoryV2Data(gid: 123, jsonBody: '{}', lastReadTime: '1'));
-  check(await visited.moveNext() && visited.current.contains(123), 'added');
+  check(!await GalleryReadMarks.watch(123).first, 'details alone');
+  await GalleryReadMarks.setRead(123, true);
+  check(await ids.moveNext() && ids.current.contains(123), 'read');
+  await GalleryReadMarks.setRead(123, true);
   await GalleryHistoryDao.deleteAllHistory();
-  check(await visited.moveNext() && visited.current.isEmpty, 'clear');
-  await visited.cancel();
+  check(await GalleryReadMarks.watch(123).first && !await GalleryReadMarks.watch(456).first, 'independent');
+  await GalleryReadMarks.setRead(123, false);
+  check(!await GalleryReadMarks.watch(123).first && (await GalleryReadMarks.watchAll().first).isEmpty, 'unread');
+  await ids.cancel();
   await appDb.close();
-  print('Live history tests passed');
+  print('Read mark tests passed');
   final bar = GalleryPresets(logic);
   await bar.save({for (int i = 0; i < 15; i++) 'My preset $i': jsonEncode(c)});
   await Future<void>.delayed(const Duration(milliseconds: 250));

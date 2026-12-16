@@ -36,6 +36,7 @@ enum ConfigEnum {
   ehCookie('eh_cookies'),
   searchConfig('searchConfig'),
   dismissVersion('dismissVersion'),
+  galleryReadMark('galleryReadMark'),
   readIndexRecord('readIndexRecord'),
   quickSearch('quickSearch'),
   oldGalleryHistory('history'),

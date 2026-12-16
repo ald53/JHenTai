@@ -10,7 +10,7 @@ import 'loading_state_indicator.dart';
 
 const _key = 'desktop.galleryPresets.v1';
 final _presets = ValueNotifier<Map<String, String>>(Map<String, String>.from(storageService.read(_key) ?? {}));
-final dimVisited = ValueNotifier<bool>(storageService.read<bool>('desktop.dimVisited') ?? true);
+final dimRead = ValueNotifier<bool>(storageService.read<bool>('desktop.dimVisited') ?? true);
 
 class GalleryPresets extends StatelessWidget {
   final BasePageLogic logic;
@@ -123,12 +123,12 @@ class GalleryPresets extends StatelessWidget {
                     }))),
         IconButton(tooltip: 'Save current filters', onPressed: () => namePreset(), icon: const Icon(Icons.add)),
         ValueListenableBuilder<bool>(
-            valueListenable: dimVisited,
+            valueListenable: dimRead,
             builder: (_, v, child) => IconButton(
-                tooltip: v ? 'Stop dimming visited galleries' : 'Dim visited galleries',
+                tooltip: v ? 'Stop dimming read galleries' : 'Dim read galleries',
                 icon: Icon(v ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                 onPressed: () {
-                  dimVisited.value = !v;
+                  dimRead.value = !v;
                   storageService.write('desktop.dimVisited', !v);
                 })),
       ]);

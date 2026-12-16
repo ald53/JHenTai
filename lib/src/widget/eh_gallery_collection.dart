@@ -16,7 +16,7 @@ import 'eh_gallery_waterflow_card.dart';
 /// Act as a List or WaterfallFlow according to Style Setting
 Widget EHGalleryCollection({
   Key? key,
-  Set<int> visited = const {},
+  Set<int> readIds = const {},
   required BuildContext context,
   required List<Gallery> galleries,
   required ListMode listMode,
@@ -26,10 +26,14 @@ Widget EHGalleryCollection({
   CardContextMenuCallback? handleSecondaryTapCard,
   VoidCallback? handleLoadMore,
 }) {
-  Widget mark(int i,Widget child) => !visited.contains(galleries[i].gid) ? child :
-      Opacity(opacity:0.56,child:ColorFiltered(colorFilter:const ColorFilter.matrix([
-        .213,.715,.072,0,0, .213,.715,.072,0,0, .213,.715,.072,0,0, 0,0,0,1,0
-      ]),child:child));
+  // Mix half the original RGB with half its luminance. Keep alpha unchanged.
+  Widget mark(int i, Widget child) => !readIds.contains(galleries[i].gid) ? child :
+      ColorFiltered(colorFilter: const ColorFilter.matrix([
+        .6065, .3575, .036, 0, 0,
+        .1065, .8575, .036, 0, 0,
+        .1065, .3575, .536, 0, 0,
+        0, 0, 0, 1, 0,
+      ]), child: child);
 
   Widget _buildGalleryList() {
     /// use FlutterSliverList to [keepPosition] when insert items at top
