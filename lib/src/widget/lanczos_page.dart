@@ -16,6 +16,7 @@ class LanczosPage extends StatefulWidget {
     this.downFilter = 1,
     this.upBlur = 1,
     this.downBlur = 1.15,
+    this.onResolution,
   });
 
   final ui.Image image;
@@ -25,6 +26,7 @@ class LanczosPage extends StatefulWidget {
   final double antiRing;
   final int upFilter, downFilter;
   final double upBlur, downBlur;
+  final ValueChanged<String>? onResolution;
 
   @override
   State<LanczosPage> createState() => _LanczosPageState();
@@ -46,6 +48,7 @@ class _LanczosPageState extends State<LanczosPage> {
   double _deviceScale = 1;
   double? _fitRatio;
   double _paintScale = 1;
+  (int, int, int, int)? _lastResolution;
   ui.Image? _reduced;
   ui.Image? _original;
   // Cap the fragment footprint for large reductions. Cache a mip-filtered
@@ -78,12 +81,12 @@ class _LanczosPageState extends State<LanczosPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(_trackZoom);
     _program.then((program) {
       if (!mounted || program == null) return;
       try {
         final shader = program.fragmentShader();
         setState(() => _shader = shader);
-        WidgetsBinding.instance.addPostFrameCallback(_trackZoom);
       } catch (error) {
         debugPrint('Unable to create the page shader: $error');
       }
@@ -100,11 +103,24 @@ class _LanczosPageState extends State<LanczosPage> {
   // Update downsampling support as zoom changes. Upscaling has fixed support.
   // addPostFrameCallback itself never schedules a new frame.
   void _trackZoom(Duration _) {
-    if (!mounted || _shader == null) return;
+    if (!mounted) {
+      return;
+    }
     final box = context.findRenderObject();
     final ratio = _fitRatio;
-    if (box is RenderBox && box.attached && ratio != null && (_screenScale(box, ratio) - _paintScale).abs() > 0.00001) {
-      box.markNeedsPaint();
+    if (box is RenderBox && box.attached && ratio != null) {
+      final scale = _screenScale(box, ratio);
+      if (_shader != null && (_filterScale(scale) - _paintScale).abs() > 0.00001) {
+        box.markNeedsPaint();
+      }
+      if (widget.onResolution != null) {
+        final w = widget.image.width, h = widget.image.height;
+        final resolution = (w, h, (w * scale).round(), (h * scale).round());
+        if (resolution != _lastResolution) {
+          _lastResolution = resolution;
+          widget.onResolution!('$w×$h → ${resolution.$3}×${resolution.$4}');
+        }
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback(_trackZoom);
   }
@@ -112,17 +128,27 @@ class _LanczosPageState extends State<LanczosPage> {
   double _screenScale(RenderBox box, double ratio) {
     final zoom = box.getTransformTo(null).getMaxScaleOnAxis();
     final scale = ratio * zoom * _deviceScale;
-    if (!scale.isFinite || scale <= 0 || (scale - 1).abs() <= 0.00001) return 1;
-    return scale > 1 ? 2 : scale;
+    if (!scale.isFinite || scale <= 0 || (scale - 1).abs() <= 0.00001) {
+      return 1;
+    }
+    return scale;
   }
+
+  // All upscales use the same kernel support, but the status bar needs the exact scale.
+  double _filterScale(double scale) => scale > 1 ? 2 : scale;
 
   bool _paint(Canvas canvas, Rect rect, ui.Image image, Paint paint) {
     final shader = _shader;
     final box = context.findRenderObject();
-    if (shader == null || box is! RenderBox || rect.isEmpty) return false;
+    if (box is! RenderBox || rect.isEmpty) {
+      return false;
+    }
     final ratio = rect.width / image.width;
     _fitRatio = ratio;
-    _paintScale = _screenScale(box, ratio);
+    if (shader == null) {
+      return false;
+    }
+    _paintScale = _filterScale(_screenScale(box, ratio));
     final up = _paintScale > 1;
     final mode = up ? widget.upFilter : widget.downFilter;
     if (_paintScale == 1 || mode == 6) {
@@ -167,7 +193,7 @@ class _LanczosPageState extends State<LanczosPage> {
         height: widget.height,
         scale: widget.scale,
         fit: BoxFit.contain,
-        beforePaintImage: _shader == null ? null : (canvas, rect, image, paint) => _paint(canvas, rect, image, paint),
+        beforePaintImage: (canvas, rect, image, paint) => _paint(canvas, rect, image, paint),
       );
 
   @override

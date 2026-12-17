@@ -2,7 +2,6 @@ import 'package:jhentai/src/service/gallery_read_marks.dart';
 import 'package:jhentai/src/pages/gallery/simple/gallery_page_logic.dart';
 import 'dart:async';
 import 'package:jhentai/src/setting/preference_setting.dart';
-import 'package:jhentai/src/widget/eh_gallery_collection.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -38,17 +37,11 @@ Future<void> main() async {
   PathProviderPlatform.instance = TempPaths();
   await storageService.doInitBean();
   final prefs = PreferenceSetting()..applyBeanConfig('{}');
-  check(prefs.readGrayscale.value == 75, 'old preference default');
-  prefs.readGrayscale.value = 87;
-  check((PreferenceSetting()..applyBeanConfig(prefs.toConfigString())).readGrayscale.value == 87, 'grayscale persistence');
-  check(readGalleryFilter(0) == null, 'no filter');
-  check(readGalleryFilter(50) == const ColorFilter.matrix([
-    .6065, .3575, .036, 0, 0, .1065, .5 + .3575, .036, 0, 0, .1065, .3575, .536, 0, 0, 0, 0, 0, 1, 0
-  ]), 'previous half strength');
-  check(readGalleryFilter(100) == const ColorFilter.matrix([
-    .213,.715,.072,0,0, .213,.715,.072,0,0, .213,.715,.072,0,0, 0,0,0,1,0
-  ]), 'full grayscale');
-  print('Grayscale checks passed');
+  check(prefs.readFade.value == 55, 'old preference default');
+  prefs.readFade.value = 87;
+  check((PreferenceSetting()..applyBeanConfig(prefs.toConfigString())).readFade.value == 87, 'fade persistence');
+  check((PreferenceSetting()..applyBeanConfig('{"readGrayscale":0}')).readFade.value == 0, 'disabled effect migration');
+  print('Fade checks passed');
   final c =
       SearchConfig(minimumRating: 4, includeMisc: false, keyword: '"full color" -sample', tags: [TagData(namespace: 'language', key: 'japanese')]);
   final logic = GalleryPageLogic();

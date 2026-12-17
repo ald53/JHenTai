@@ -18,6 +18,19 @@ A manga app for E-Hentai, supporting Android & iOS & Windows & MacOS & Linux.
 
 Still in development stage, welcome to submit issues or feature requests.
 
+## About This Fork
+
+[EWA Plus](https://github.com/ald53/JHenTai/tree/ewa-plus) adds the following features to the original JHenTai on Windows.
+
+- **Image scaling** — Choose separate filters for enlarging and shrinking pages in the reader.
+- **Gallery marks** — Mark galleries as read and adjust how much they fade on the Home page.
+- **Local favorites** — Save galleries in named, color-coded groups and back them up without using server favorite slots.
+- **Offline ZIP reader** — Open ZIP comics from your local library without extracting them first.
+- **Filter groups** — Save named sets of Home filters and switch between them.
+- **Clipboard behavior** — Choose whether copying a gallery or image link brings JHenTai to the front and opens it.
+
+[Download EWA Plus for Windows x64](https://github.com/ald53/JHenTai/releases/latest). The download links below are for the original project.
+
 ## Download & Install
 
 [<img src="https://raw.githubusercontent.com/jiangtian616/JHenTai/master/badges/download_from_github.png" 

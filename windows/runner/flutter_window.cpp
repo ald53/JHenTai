@@ -1,6 +1,8 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -26,10 +28,38 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  AddClipboardFormatListener(GetHandle());
+  flutter::MethodChannel<flutter::EncodableValue> clipboard(
+      flutter_controller_->engine()->messenger(), "jhentai/clipboard",
+      &flutter::StandardMethodCodec::GetInstance());
+  const HWND view = flutter_controller_->view()->GetNativeWindow();
+  clipboard.SetMethodCallHandler([view](const auto& call, auto result) {
+    if (call.method_name() != "moveCursor") {
+      result->NotImplemented();
+      return;
+    }
+    const auto* args = std::get_if<flutter::EncodableList>(call.arguments());
+    if (args && args->size() == 2 && GetForegroundWindow() == GetAncestor(view, GA_ROOT)) {
+      const auto* x = std::get_if<int32_t>(&args->at(0));
+      const auto* y = std::get_if<int32_t>(&args->at(1));
+      if (x && y) {
+        POINT point{*x, *y};
+        RECT bounds{};
+        if (GetClientRect(view, &bounds) && PtInRect(&bounds, point) &&
+            ClientToScreen(view, &point) && WindowFromPoint(point) == view) {
+          SetCursorPos(point.x, point.y);
+        }
+      }
+    }
+    result->Success();
+  });
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  if (GetHandle()) {
+    RemoveClipboardFormatListener(GetHandle());
+  }
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -52,6 +82,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_CLIPBOARDUPDATE:
+      if (flutter_controller_) {
+        flutter::MethodChannel<flutter::EncodableValue> channel(
+            flutter_controller_->engine()->messenger(), "jhentai/clipboard",
+            &flutter::StandardMethodCodec::GetInstance());
+        channel.InvokeMethod("changed", nullptr);
+      }
+      return 0;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

@@ -44,7 +44,7 @@ class EHImage extends StatefulWidget {
   final List<BoxShadow>? shadows;
   final bool forceFadeIn;
   final int? maxBytes;
-  final double? lanczosAntiRing;
+  final ValueChanged<String>? onReaderResolution;
 
   final LoadingProgressWidgetBuilder? loadingProgressWidgetBuilder;
   final FailedWidgetBuilder? failedWidgetBuilder;
@@ -75,7 +75,7 @@ class EHImage extends StatefulWidget {
     this.shadows,
     this.forceFadeIn = false,
     this.maxBytes,
-    this.lanczosAntiRing,
+    this.onReaderResolution,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
     this.loadingProgressWidgetBuilder,
@@ -101,7 +101,7 @@ class EHImage extends StatefulWidget {
     this.shadows,
     this.forceFadeIn = false,
     this.maxBytes,
-    this.lanczosAntiRing,
+    this.onReaderResolution,
     this.disableAnimation = false,
     this.animateOnlyWhenVisible = false,
     this.loadingProgressWidgetBuilder,
@@ -358,20 +358,23 @@ class _EHImageState extends State<EHImage> {
       Size(widget.containerWidth ?? double.infinity, widget.containerHeight ?? double.infinity),
     );
 
-    final double? antiRing = widget.lanczosAntiRing;
     final info = state.extendedImageInfo;
-    if (antiRing != null && info != null && widget.fit == BoxFit.contain) {
-      return LanczosPage(
-        image: info.image,
-        width: fittedSizes.destination.width == 0 ? null : fittedSizes.destination.width,
-        height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,
-        scale: info.scale,
-        antiRing: antiRing,
-        upFilter: readSetting.upFilter.value,
-        downFilter: readSetting.downFilter.value,
-        upBlur: readSetting.upBlur.value / 100,
-        downBlur: readSetting.downBlur.value / 100,
-      );
+    if (widget.onReaderResolution != null && info != null && widget.fit == BoxFit.contain) {
+      return Obx(() {
+        final antiRing = readSetting.pageAntiRing;
+        return LanczosPage(
+          image: info.image,
+          width: fittedSizes.destination.width == 0 ? null : fittedSizes.destination.width,
+          height: fittedSizes.destination.height == 0 ? null : fittedSizes.destination.height,
+          scale: info.scale,
+          antiRing: antiRing ?? 0,
+          upFilter: antiRing == null ? 6 : readSetting.upFilter.value,
+          downFilter: antiRing == null ? 6 : readSetting.downFilter.value,
+          upBlur: readSetting.upBlur.value / 100,
+          downBlur: readSetting.downBlur.value / 100,
+          onResolution: widget.onReaderResolution,
+        );
+      });
     }
     return ExtendedRawImage(
       image: state.extendedImageInfo?.image,

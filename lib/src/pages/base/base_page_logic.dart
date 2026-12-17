@@ -282,22 +282,28 @@ abstract class BasePageLogic extends GetxController with Scroll2TopLogicMixin {
     updateSafely();
   }
 
-  Future<void> jumpPage(DateTime dateTime) async {
+  Future<void> jumpPage(DateTime dateTime) => _jump(nextGid: state.nextGid, prevGid: state.prevGid, seek: dateTime);
+
+  // The next cursor is exclusive.
+  Future<void> jumpToGallery(int gid) => _jump(nextGid: '${gid + 1}');
+
+  Future<void> _jump({String? nextGid, String? prevGid, DateTime? seek}) async {
     if (state.loadingState == LoadingState.loading) {
       return;
     }
 
-    log.info('Jump page to $dateTime');
 
     state.galleries.clear();
     state.loadingState = LoadingState.loading;
     updateSafely();
 
-    state.scrollController.jumpTo(0);
+    if (state.scrollController.hasClients) {
+      state.scrollController.jumpTo(0);
+    }
 
     GalleryPageInfo galleryPage;
     try {
-      galleryPage = await getGalleryPage(nextGid: state.nextGid, prevGid: state.prevGid, seek: dateTime);
+      galleryPage = await getGalleryPage(nextGid: nextGid, prevGid: prevGid, seek: seek);
     } on DioException catch (e) {
       log.error('getGalleriesFailed'.tr, e.errorMsg);
       snack('getGalleriesFailed'.tr, e.errorMsg ?? '', isShort: true);
@@ -331,7 +337,9 @@ abstract class BasePageLogic extends GetxController with Scroll2TopLogicMixin {
     state.favoriteSortOrder = galleryPage.favoriteSortOrder;
     state.galleryCollectionKey = Key(newUUID());
 
-    state.seek = dateTime;
+    if (seek != null) {
+      state.seek = seek;
+    }
 
     if (state.nextGid == null && state.prevGid == null && state.galleries.isEmpty) {
       state.loadingState = LoadingState.noData;
@@ -389,6 +397,9 @@ abstract class BasePageLogic extends GetxController with Scroll2TopLogicMixin {
   }
 
   void handleLongPressCard(BuildContext context, Gallery gallery, {Offset? position}) async {}
+
+  /// Wraps each card of the list, e.g. to follow what is seen; none here.
+  Widget Function(Gallery gallery, Widget card)? get cardWrapper => null;
 
   void handleSecondaryTapCard(BuildContext context, Gallery gallery, {Offset? position}) async {}
 

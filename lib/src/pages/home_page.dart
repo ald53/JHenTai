@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/model/gallery_image_page_url.dart';
 import 'package:jhentai/src/model/gallery_url.dart';
@@ -47,7 +48,9 @@ class _HomePageState extends State<HomePage> with LoginRequiredMixin, WindowList
   StreamSubscription? _intentDataStreamSubscription;
   String? _lastDetectedText;
 
-  late final AppLifecycleListener _listener;
+  AppLifecycleListener? _listener;
+  static const _clipboardChannel = MethodChannel('jhentai/clipboard');
+  Timer? _clipboardTimer;
 
   @override
   void initState() {
@@ -56,14 +59,28 @@ class _HomePageState extends State<HomePage> with LoginRequiredMixin, WindowList
     _initSharingIntent();
     _handleUrlInClipBoard();
 
-    _listener = AppLifecycleListener(onResume: _handleUrlInClipBoard);
+    if (GetPlatform.isWindows) {
+      _clipboardChannel.setMethodCallHandler((call) async {
+        if (call.method == 'changed') {
+          // Allow the copying application to release the clipboard.
+          _clipboardTimer?.cancel();
+          _clipboardTimer = Timer(const Duration(milliseconds: 100), _handleUrlInClipBoard);
+        }
+      });
+    } else {
+      _listener = AppLifecycleListener(onResume: _handleUrlInClipBoard);
+    }
   }
 
   @override
   void dispose() {
     super.dispose();
     _intentDataStreamSubscription?.cancel();
-    _listener.dispose();
+    _listener?.dispose();
+    _clipboardTimer?.cancel();
+    if (GetPlatform.isWindows) {
+      _clipboardChannel.setMethodCallHandler(null);
+    }
   }
 
   @override
@@ -182,61 +199,63 @@ class _HomePageState extends State<HomePage> with LoginRequiredMixin, WindowList
     );
   }
 
-  /// a gallery url exists in clipboard, show dialog to check whether enter detail page
   void _handleUrlInClipBoard() async {
-    if (advancedSetting.enableCheckClipboard.isFalse) {
+    if (advancedSetting.enableCheckClipboard.isFalse) return;
+
+    String rawText;
+    GalleryUrl? gallery;
+    GalleryImagePageUrl? image;
+    try {
+      rawText = await FlutterClipboard.paste();
+      gallery = GalleryUrl.tryParse(rawText);
+      image = GalleryImagePageUrl.tryParse(rawText);
+    } on PlatformException {
+      return;
+    } on FormatException {
+      return;
+    }
+    if (!mounted || advancedSetting.enableCheckClipboard.isFalse || (gallery == null && image == null)) return;
+
+    void openLink() {
+      if (!(gallery?.isEH ?? image!.isEH) && !userSetting.hasLoggedIn()) {
+        showLoginToast();
+        return;
+      }
+      if (GetPlatform.isWindows) {
+        untilRoute(currentRoute: Routes.read, predicate: (route) => route.settings.name != Routes.read);
+      }
+      if (gallery != null) {
+        toRoute(
+          Routes.details,
+          arguments: DetailsPageArgument(galleryUrl: gallery, moveCursorToRead: GetPlatform.isWindows),
+          offAllBefore: false,
+          preventDuplicates: false,
+        );
+      } else {
+        toRoute(
+          Routes.imagePage,
+          arguments: GalleryImagePageArgument(galleryImagePageUrl: image!),
+          offAllBefore: false,
+          preventDuplicates: !GetPlatform.isWindows,
+        );
+      }
+    }
+
+    if (GetPlatform.isWindows) {
+      if (await windowManager.isMinimized()) await windowManager.restore();
+      await windowManager.show();
+      await windowManager.focus();
+      if (mounted && advancedSetting.enableCheckClipboard.isTrue) openLink();
       return;
     }
 
-    String rawText = await FlutterClipboard.paste();
-    GalleryUrl? galleryUrl = GalleryUrl.tryParse(rawText);
-    GalleryImagePageUrl? galleryImagePageUrl = GalleryImagePageUrl.tryParse(rawText);
-
-    if (galleryUrl == null && galleryImagePageUrl == null) {
-      return;
-    }
-
-    /// show snack only once
-    if (rawText == _lastDetectedText) {
-      return;
-    }
-
+    if (rawText == _lastDetectedText) return;
     _lastDetectedText = rawText;
-    if (galleryUrl != null) {
-      snack(
-        'galleryUrlDetected'.tr,
-        '${'galleryUrlDetectedHint'.tr}: ${galleryUrl.url}',
-        onPressed: () {
-          if (!galleryUrl.isEH && !userSetting.hasLoggedIn()) {
-            showLoginToast();
-            return;
-          }
-          toRoute(
-            Routes.details,
-            arguments: DetailsPageArgument(galleryUrl: galleryUrl),
-            offAllBefore: false,
-            preventDuplicates: false,
-          );
-        },
-        isShort: true,
-      );
-    } else if (galleryImagePageUrl != null) {
-      snack(
-        'galleryUrlDetected'.tr,
-        '${'galleryUrlDetectedHint'.tr}: ${galleryImagePageUrl.url}',
-        onPressed: () {
-          if (!galleryImagePageUrl.isEH && !userSetting.hasLoggedIn()) {
-            showLoginToast();
-            return;
-          }
-          toRoute(
-            Routes.imagePage,
-            arguments: GalleryImagePageArgument(galleryImagePageUrl: galleryImagePageUrl),
-            offAllBefore: false,
-          );
-        },
-        isShort: true,
-      );
-    }
+    snack(
+      'galleryUrlDetected'.tr,
+      '${'galleryUrlDetectedHint'.tr}: ${gallery?.url ?? image!.url}',
+      onPressed: openLink,
+      isShort: true,
+    );
   }
 }

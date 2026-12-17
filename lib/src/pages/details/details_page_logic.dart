@@ -88,7 +88,9 @@ class DetailsPageArgument {
 
   final ({GalleryDetail galleryDetails, String apikey})? detailsPageInfo;
 
-  const DetailsPageArgument({required this.galleryUrl, this.gallery, this.detailsPageInfo});
+  final bool moveCursorToRead;
+
+  const DetailsPageArgument({required this.galleryUrl, this.gallery, this.detailsPageInfo, this.moveCursorToRead = false});
 
   @override
   String toString() {
@@ -98,6 +100,7 @@ class DetailsPageArgument {
 
 class DetailsPageLogic extends GetxController with LoginRequiredMixin, Scroll2TopLogicMixin, UpdateGlobalGalleryStatusLogicMixin, GalleryImagesRetainer {
   static const String galleryId = 'galleryId';
+  bool moveCursorToRead = false;
   static const String uploaderId = 'uploaderId';
   static const String detailsId = 'detailsId';
   static const String metadataId = 'metadataId';
@@ -137,6 +140,7 @@ class DetailsPageLogic extends GetxController with LoginRequiredMixin, Scroll2To
     }
 
     DetailsPageArgument argument = Get.arguments;
+    moveCursorToRead = argument.moveCursorToRead;
 
     state.galleryUrl = argument.galleryUrl;
     state.gallery = argument.gallery;
@@ -1300,6 +1304,57 @@ class DetailsPageLogic extends GetxController with LoginRequiredMixin, Scroll2To
                 : const Color(0xFFF1F1F1);
       }
     }
+  }
+
+  void toggleTagSelectionMode() {
+    state.isTagSelectionMode = !state.isTagSelectionMode;
+    if (!state.isTagSelectionMode) {
+      state.selectedTags.clear();
+    }
+    updateSafely([detailsId]);
+  }
+
+  void toggleTagSelection(GalleryTag tag) {
+    int existingIndex = state.selectedTags.indexWhere(
+      (t) => t.tagData.namespace == tag.tagData.namespace && t.tagData.key == tag.tagData.key,
+    );
+
+    if (existingIndex != -1) {
+      state.selectedTags.removeAt(existingIndex);
+    } else {
+      state.selectedTags.add(tag);
+    }
+    updateSafely([detailsId]);
+  }
+
+  /// The selected tags written as searched for, as a single tag is copied
+  /// (namespace:"key"), one after another: pasted into a search, they find
+  /// galleries with all of them. The selection stays.
+  Future<void> copySelectedTags() async {
+    if (state.selectedTags.isEmpty) {
+      return;
+    }
+    final String text = state.selectedTags
+        .map((GalleryTag t) => t.tagData.namespace.isEmpty ? '"${t.tagData.key}"' : '${t.tagData.namespace}:"${t.tagData.key}"')
+        .join(' ');
+    await FlutterClipboard.copy(text);
+    toast('hasCopiedToClipboard'.tr);
+  }
+
+  void searchWithSelectedTags() {
+    if (state.selectedTags.isEmpty) {
+      return;
+    }
+
+    SearchConfig searchConfig = SearchConfig();
+    searchConfig.tags = state.selectedTags.map((t) => t.tagData).toList();
+
+    newSearch(rewriteSearchConfig: searchConfig, forceNewRoute: true);
+
+    // Exit selection mode after search
+    state.isTagSelectionMode = false;
+    state.selectedTags.clear();
+    updateSafely([detailsId]);
   }
 
   void removeCache() {

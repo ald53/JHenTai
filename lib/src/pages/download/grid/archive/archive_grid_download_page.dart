@@ -140,8 +140,7 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
                   return cover;
                 }
 
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
+                return ClipRect(
                   child: Blur(
                     blur: 1,
                     blurColor: UIConfig.downloadPageGridCoverBlurColor,
@@ -186,8 +185,7 @@ class ArchiveGridDownloadPage extends StatelessWidget with Scroll2TopPageMixin, 
 
               return Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                  ClipRect(
                     child: Blur(
                       blur: 1,
                       blurColor: UIConfig.downloadPageGridCoverBlurColor,

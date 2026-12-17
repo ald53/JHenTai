@@ -94,7 +94,6 @@ mixin GridBasePage on StatelessWidget implements Scroll2TopPageMixin {
                   return PlaceHolderWidget(
                     child: Container(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: UIConfig.downloadPageGridViewCardDragBorderColor(context), width: 1.2),
                       ),
                     ),
@@ -194,7 +193,6 @@ mixin GridBasePage on StatelessWidget implements Scroll2TopPageMixin {
     return EHImage.autoLayout(
       galleryImage: image,
       fit: BoxFit.cover,
-      borderRadius: BorderRadius.circular(8),
       maxBytes: 2 * 1024 * 1024,
     );
   }
@@ -204,7 +202,6 @@ mixin GridBasePage on StatelessWidget implements Scroll2TopPageMixin {
       galleryImage: image,
       fit: BoxFit.cover,
       forceFadeIn: true,
-      borderRadius: BorderRadius.circular(12),
       maxBytes: 2 * 1024 * 1024,
     );
   }

@@ -52,6 +52,7 @@ class ReadPageState with ScrollStatusListerState {
   late List<LoadingState> parseImageHrefsStates;
   late List<LoadingState> parseImageUrlStates;
   late List<Size?> imageContainerSizes;
+  final Map<int, String> pageResolutions = {};
   String? parseImageHrefErrorMsg;
   late List<String?> parseImageUrlErrorMsg;
 

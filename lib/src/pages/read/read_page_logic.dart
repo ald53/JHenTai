@@ -810,6 +810,16 @@ class ReadPageLogic extends GetxController with WidgetsBindingObserver, GalleryI
     return positions;
   }
 
+  void recordResolution(int index, String value) {
+    if (isClosed || state.pageResolutions[index] == value) {
+      return;
+    }
+    state.pageResolutions[index] = value;
+    if (state.readPageInfo.currentImageIndex == index) {
+      update([pageNoId]);
+    }
+  }
+
   void recordReadProgress(int index) {
     state.readPageInfo.currentImageIndex = index;
     update([sliderId, pageNoId, thumbnailNoId]);

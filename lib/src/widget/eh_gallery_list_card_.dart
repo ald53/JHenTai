@@ -1,3 +1,4 @@
+import 'local_favorite_controls.dart';
 import 'dart:async';
 
 import 'package:animate_do/animate_do.dart';
@@ -71,10 +72,8 @@ class EHGalleryListCard extends StatelessWidget {
             offset: const Offset(2, 2),
           )
         ],
-        borderRadius: BorderRadius.circular(15),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+      child: ClipRect(
         child: buildFlatGalleryCard(context),
       ),
     );
@@ -205,7 +204,8 @@ class EHGalleryListCard extends StatelessWidget {
             const Expanded(child: SizedBox()),
             if (gallery.pageCount != null) _buildReadingProgress(context).marginOnly(right: 8),
             if (downloaded) _buildDownloadIcon(context).marginOnly(right: 4),
-            if (gallery.isFavorite) _buildFavoriteIcon().marginOnly(right: 4),
+            LocalFavoriteBadge(gid: gallery.gid),
+                if (gallery.isFavorite) _buildFavoriteIcon().marginOnly(right: 4),
             if (gallery.language != null) _buildLanguage(context).marginOnly(right: 4),
             if (gallery.pageCount != null) _buildPageCount(context),
           ],

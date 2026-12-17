@@ -67,6 +67,10 @@ abstract class BaseLayout extends StatelessWidget {
 
   Widget buildBody(BuildContext context);
 
+  ValueChanged<String>? _resolutionCallback(int index) {
+    return GetPlatform.isWindows ? (value) => readPageLogic.recordResolution(index, value) : null;
+  }
+
   /// online mode: parsing and loading automatically while scrolling
   Widget buildItemInOnlineMode(BuildContext context, int index) {
     return GetBuilder<ReadPageLogic>(
@@ -166,7 +170,7 @@ abstract class BaseLayout extends StatelessWidget {
         loadingProgressWidgetBuilder: (double progress) => _loadingProgressWidgetBuilder(index, progress),
         failedWidgetBuilder: (ExtendedImageState state) => _failedWidgetBuilder(index, state),
         completedWidgetBuilder: (state) => completedWidgetBuilderCallBack(index, state),
-        lanczosAntiRing: readSetting.pageAntiRing,
+        onReaderResolution: _resolutionCallback(index),
         animateOnlyWhenVisible: true,
         maxBytes: readSetting.enableMaxImageKilobyte.isTrue ? readSetting.maxImageKilobyte.toInt() * 1024 : null,
       ),
@@ -272,6 +276,7 @@ abstract class BaseLayout extends StatelessWidget {
             loadingWidgetBuilder: () => _loadingWidgetBuilder(context, index),
             failedWidgetBuilder: (state) => _failedWidgetBuilderForLocalMode(index, state),
             completedWidgetBuilder: (state) => completedWidgetBuilderForLocalModeCallBack(index, state),
+            onReaderResolution: _resolutionCallback(index),
             animateOnlyWhenVisible: true,
             maxBytes: readSetting.enableMaxImageKilobyte.isTrue ? readSetting.maxImageKilobyte.toInt() * 1024 : null,
           ),
@@ -333,7 +338,7 @@ abstract class BaseLayout extends StatelessWidget {
         loadingWidgetBuilder: () => _loadingWidgetBuilder(context, index),
         failedWidgetBuilder: (state) => _failedWidgetBuilderForLocalMode(index, state),
         completedWidgetBuilder: (state) => completedWidgetBuilderForLocalModeCallBack(index, state),
-        lanczosAntiRing: readSetting.pageAntiRing,
+        onReaderResolution: _resolutionCallback(index),
         animateOnlyWhenVisible: true,
         maxBytes: readSetting.enableMaxImageKilobyte.isTrue ? readSetting.maxImageKilobyte.toInt() * 1024 : null,
       ),

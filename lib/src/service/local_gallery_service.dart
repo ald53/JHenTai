@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:jhentai/src/extension/list_extension.dart';
 import 'package:jhentai/src/service/gallery_download/gallery_download_service.dart';
 import 'package:jhentai/src/utils/file_util.dart';
+import 'package:jhentai/src/utils/local_zip_comic.dart';
 import 'package:path/path.dart';
 
 import '../model/gallery_image.dart';
@@ -31,6 +32,9 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
   Map<int, LocalGallery> gid2EHViewerGallery = {};
 
   List<String> get rootDirectories => path2SubDir[rootPath] ?? [];
+
+  // Directory traversal is concurrent. Limit ZIP decoding to one folder at a time.
+  Future<void> _coverQueue = Future.value();
 
   @override
   Future<void> doInitBean() async {
@@ -65,9 +69,11 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
     });
   }
 
-  List<GalleryImage> getGalleryImages(LocalGallery gallery) {
-    List<File> imageFiles = Directory(gallery.path).listSync().whereType<File>().where((image) => FileUtil.isImageExtension(image.path)).toList()
-      ..sort(FileUtil.naturalCompareFile);
+  Future<List<GalleryImage>> getGalleryImages(LocalGallery gallery, Directory? staging) async {
+    final imageFiles = gallery.isZip
+        ? await LocalZipComic.unpack(gallery.path, staging!)
+        : (Directory(gallery.path).listSync().whereType<File>().where((image) => FileUtil.isImageExtension(image.path)).toList()
+          ..sort(FileUtil.naturalCompareFile));
 
     return imageFiles
         .map(
@@ -80,30 +86,31 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
         .toList();
   }
 
-  void deleteGallery(LocalGallery gallery, String parentPath) {
+  Future<void> deleteGallery(LocalGallery gallery, String parentPath) async {
     log.info('Delete local gallery: ${gallery.title}');
 
-    Directory dir = Directory(gallery.path);
-
-    List<File> allFiles = dir.listSync().whereType<File>().toList();
-    List<File> imageFiles = dir.listSync().whereType<File>().where((image) => FileUtil.isImageExtension(image.path)).toList();
-    if (allFiles.length == imageFiles.length) {
-      dir.delete(recursive: true).catchError((e) {
-        log.error('Delete local gallery error!', e);
-        log.uploadError(e);
-      });
-    } else {
-      for (File file in imageFiles) {
-        file.delete().catchError((e) {
-          log.error('Delete local gallery error!', e);
-          log.uploadError(e);
-        });
+    try {
+      if (gallery.isZip) {
+        await File(gallery.path).delete();
+      } else {
+        final dir = Directory(gallery.path);
+        final entries = await dir.list(followLinks: false).toList();
+        final images = entries.whereType<File>().where((file) => FileUtil.isImageExtension(file.path)).toList();
+        for (final file in images) {
+          await file.delete();
+        }
+        if (images.length == entries.length) {
+          await dir.delete();
+        }
       }
+    } on FileSystemException catch (error) {
+      log.error('Delete local gallery error!', error);
+      update([galleryCountChangedId]);
+      return;
     }
 
-    allGalleries.removeWhere((g) => g.title == gallery.title);
-    path2GalleryDir[parentPath]?.removeWhere((g) => g.title == gallery.title);
-
+    allGalleries.removeWhere((g) => g.path == gallery.path);
+    path2GalleryDir[parentPath]?.removeWhere((g) => g.path == gallery.path);
     update([galleryCountChangedId]);
   }
 
@@ -157,20 +164,27 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
       if (success) {
         List<Future> subFutures = [];
         List<File> images = [];
+        final zips = <String>[];
         String parentPath = isRootDir ? rootPath : directory.parent.path;
+
+        void registerDirectory() {
+          result.isLegalNestedGalleryDir = true;
+          (path2SubDir[parentPath] ??= []).addIfNotExists(directory.path);
+          path2SubDir[parentPath]!.sort((a, b) => FileUtil.naturalCompare(basenameWithoutExtension(a), basenameWithoutExtension(b)));
+        }
 
         directory.list().listen(
           (entity) {
-            if (entity is File && FileUtil.isImageExtension(entity.path) && result.isLegalGalleryDir == false) {
+            if (entity is File && Platform.isWindows && extension(entity.path).toLowerCase() == '.zip') {
+              zips.add(entity.path);
+            } else if (entity is File && FileUtil.isImageExtension(entity.path)) {
               result.isLegalGalleryDir = true;
               images.add(entity);
             } else if (entity is Directory) {
               subFutures.add(
                 _parseDirectory(entity, false).then((subResult) {
                   if (subResult.isLegalGalleryDir || subResult.isLegalNestedGalleryDir) {
-                    result.isLegalNestedGalleryDir = true;
-                    (path2SubDir[parentPath] ??= []).addIfNotExists(directory.path);
-                    path2SubDir[parentPath]!.sort((a, b) => FileUtil.naturalCompare(basenameWithoutExtension(a), basenameWithoutExtension(b)));
+                    registerDirectory();
                   }
                 }),
               );
@@ -179,12 +193,25 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
           onDone: () {
             if (result.isLegalGalleryDir) {
               images.sort(FileUtil.naturalCompareFile);
-              _initGalleryInfoInMemory(directory, images[0], parentPath);
+              _initGalleryInfoInMemory(directory.path, images[0].path, parentPath);
+            }
+            if (zips.isNotEmpty) {
+              final cache = join(pathService.tempDir.path, 'JHenTaiZipCovers');
+              _coverQueue = _coverQueue.then((_) async {
+                final covers = await LocalZipComic.covers(zips, cache);
+                if (covers.isNotEmpty) {
+                  registerDirectory();
+                }
+                covers.forEach((path, cover) => _initGalleryInfoInMemory(path, cover, directory.path, isZip: true));
+              }).catchError((Object error, StackTrace stack) {
+                log.error('Failed to scan ZIP covers', error, stack);
+              });
+              subFutures.add(_coverQueue);
             }
 
             Future.wait(subFutures).then((_) {
               completer.isCompleted ? null : completer.complete(result);
-            });
+            }, onError: completer.completeError);
           },
           onError: completer.completeError,
         );
@@ -200,13 +227,14 @@ class LocalGalleryService extends GetxController with GridBasePageServiceMixin, 
     return completer.future;
   }
 
-  void _initGalleryInfoInMemory(Directory galleryDir, File coverImage, String parentPath) {
+  void _initGalleryInfoInMemory(String path, String coverImage, String parentPath, {bool isZip = false}) {
     LocalGallery gallery = LocalGallery(
-      title: basename(galleryDir.path),
-      path: galleryDir.path,
+      title: basename(path),
+      path: path,
+      isZip: isZip,
       cover: GalleryImage(
         url: '',
-        path: relative(coverImage.path, from: pathService.getVisibleDir().path),
+        path: relative(coverImage, from: pathService.getVisibleDir().path),
         downloadStatus: DownloadStatus.downloaded,
       ),
     );
@@ -221,7 +249,9 @@ class LocalGallery {
   String path;
   GalleryImage cover;
 
-  LocalGallery({required this.title, required this.path, required this.cover});
+  final bool isZip;
+
+  LocalGallery({required this.title, required this.path, required this.cover, this.isZip = false});
 }
 
 class LocalGalleryParseResult {

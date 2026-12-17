@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_list_view/flutter_list_view.dart';
-import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
 import 'package:jhentai/src/service/archive_download_service.dart';
 import 'package:jhentai/src/service/gallery_download/gallery_download_service.dart';
@@ -14,23 +13,10 @@ import 'eh_gallery_list_card_.dart';
 import '../setting/style_setting.dart';
 import 'eh_gallery_waterflow_card.dart';
 
-// Interpolate from identity to luminance without changing alpha.
-ColorFilter? readGalleryFilter(int percent) {
-  if (percent == 0) return null;
-  final t = percent / 100;
-  final keep = 1 - t;
-  final r = .213 * t, g = .715 * t, b = .072 * t;
-  return ColorFilter.matrix([
-    keep + r, g, b, 0, 0,
-    r, keep + g, b, 0, 0,
-    r, g, keep + b, 0, 0,
-    0, 0, 0, 1, 0,
-  ]);
-}
-
 /// Act as a List or WaterfallFlow according to Style Setting
 Widget EHGalleryCollection({
   Key? key,
+  Widget Function(Gallery gallery, Widget card)? wrapCard,
   Set<int> readIds = const {},
   required BuildContext context,
   required List<Gallery> galleries,
@@ -41,10 +27,17 @@ Widget EHGalleryCollection({
   CardContextMenuCallback? handleSecondaryTapCard,
   VoidCallback? handleLoadMore,
 }) {
-  final filter = readIds.isEmpty ? null : readGalleryFilter(preferenceSetting.readGrayscale.value);
-  Widget mark(int i, Widget child) => filter == null || !readIds.contains(galleries[i].gid)
-      ? child
-      : ColorFiltered(colorFilter: filter, child: child);
+  final fade = readIds.isEmpty ? 0 : preferenceSetting.readFade.value;
+  Widget mark(int i, Widget child) {
+    if (wrapCard != null) {
+      return wrapCard(galleries[i], child);
+    }
+    if (fade == 0 || !readIds.contains(galleries[i].gid)) {
+      return child;
+    }
+
+    return Opacity(opacity: 1 - fade / 100, child: child);
+  }
 
   Widget _buildGalleryList() {
     /// use FlutterSliverList to [keepPosition] when insert items at top

@@ -17,6 +17,7 @@ import 'package:jhentai/src/service/cloud_service.dart';
 import 'package:jhentai/src/service/frame_rate_service.dart';
 import 'package:jhentai/src/service/gallery_download/gallery_download_service.dart';
 import 'package:jhentai/src/service/history_service.dart';
+import 'package:jhentai/src/service/local_favorites.dart';
 import 'package:jhentai/src/service/isolate_service.dart';
 import 'package:jhentai/src/service/jh_service.dart';
 import 'package:jhentai/src/service/local_block_rule_service.dart';
@@ -28,6 +29,7 @@ import 'package:jhentai/src/service/quick_search_service.dart';
 import 'package:jhentai/src/service/read_progress_service.dart';
 import 'package:jhentai/src/service/schedule_service.dart';
 import 'package:jhentai/src/service/search_history_service.dart';
+import 'package:jhentai/src/service/watched_progress_service.dart';
 import 'package:jhentai/src/service/storage_service.dart';
 import 'package:jhentai/src/service/super_resolution_service.dart';
 import 'package:jhentai/src/service/tag_search_order_service.dart';
@@ -67,6 +69,7 @@ List<JHLifeCircleBean> lifeCircleBeans = [
   cloudConfigService,
   frameRateService,
   historyService,
+  localFavorites,
   isolateService,
   localBlockRuleService,
   localConfigService,
@@ -76,6 +79,7 @@ List<JHLifeCircleBean> lifeCircleBeans = [
   quickSearchService,
   scheduleService,
   searchHistoryService,
+  watchedProgressService,
   storageService,
   superResolutionService,
   tagTranslationService,

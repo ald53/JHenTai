@@ -179,7 +179,7 @@ class _SettingAdvancedPageState extends State<SettingAdvancedPage> {
 
   Widget _buildCheckClipboard() {
     return SwitchListTile(
-      title: Text('checkClipboard'.tr),
+      title: Text(GetPlatform.isWindows ? 'autoOpenClipboardLinks'.tr : 'checkClipboard'.tr),
       value: advancedSetting.enableCheckClipboard.value,
       onChanged: advancedSetting.saveEnableCheckClipboard,
     );

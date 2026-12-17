@@ -20,7 +20,7 @@ class PreferenceSetting with JHLifeCircleBeanWithConfigStorage implements JHLife
   RxBool simpleDashboardMode = false.obs;
   RxBool hideBottomBar = false.obs;
   Rx<Scroll2TopButtonModeEnum> hideScroll2TopButton = Scroll2TopButtonModeEnum.scrollDown.obs;
-  final readGrayscale = 75.obs;
+  final readFade = 55.obs;
   RxBool preloadGalleryCover = false.obs;
   RxBool enableSwipeBackGesture = true.obs;
   RxBool enableLeftMenuDrawerGesture = true.obs;
@@ -57,8 +57,10 @@ class PreferenceSetting with JHLifeCircleBeanWithConfigStorage implements JHLife
     enableTagZHTranslation.value = map['enableTagZHTranslation'] ?? enableTagZHTranslation.value;
     enableTagZHSearchOrderOptimization.value = map['enableTagZHSearchOrderOptimization'] ?? enableTagZHSearchOrderOptimization.value;
     defaultTab.value = TabBarIconNameEnum.values[map['defaultTab'] ?? TabBarIconNameEnum.home.index];
-    final gray = map['readGrayscale'];
-    readGrayscale.value = gray is num ? gray.clamp(0, 100).round() : 75;
+    // Use the Watched appearance for the former default, preserving custom settings.
+    final legacy = map['readGrayscale'];
+    final fade = map['readFade'] ?? (legacy == 75 ? null : legacy);
+    readFade.value = fade is num ? fade.clamp(0, 100).round() : 55;
     preloadGalleryCover.value = map['preloadGalleryCover'] ?? preloadGalleryCover.value;
     enableLeftMenuDrawerGesture.value = map['enableLeftMenuDrawerGesture'] ?? enableLeftMenuDrawerGesture.value;
     enableQuickSearchDrawerGesture.value = map['enableQuickSearchDrawerGesture'] ?? enableQuickSearchDrawerGesture.value;
@@ -90,7 +92,7 @@ class PreferenceSetting with JHLifeCircleBeanWithConfigStorage implements JHLife
       'enableTagZHTranslation': enableTagZHTranslation.value,
       'enableTagZHSearchOrderOptimization': enableTagZHSearchOrderOptimization.value,
       'defaultTab': defaultTab.value.index,
-      'readGrayscale': readGrayscale.value,
+      'readFade': readFade.value,
       'preloadGalleryCover': preloadGalleryCover.value,
       'enableSwipeBackGesture': enableSwipeBackGesture.value,
       'enableLeftMenuDrawerGesture': enableLeftMenuDrawerGesture.value,

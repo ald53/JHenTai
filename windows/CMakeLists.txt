@@ -50,6 +50,11 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# These plugins use experimental coroutines with recent MSVC.
+foreach(plugin local_auth_windows_plugin permission_handler_windows_plugin)
+  target_compile_definitions(${plugin} PRIVATE _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+endforeach()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

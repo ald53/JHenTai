@@ -223,8 +223,7 @@ class LocalGalleryListPage extends StatelessWidget with Scroll2TopPageMixin {
       onTap: () => logic.goToReadPage(gallery),
       child: SizedBox(
         height: UIConfig.downloadPageCardHeight,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
+        child: ClipRect(
           child: Row(
             children: [
               _buildCover(gallery, context),

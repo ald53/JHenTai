@@ -4,6 +4,7 @@ enum CloudConfigTypeEnum {
   blockRules(3, 'blockRules'),
   searchHistory(4, 'searchHistory'),
   history(5, 'galleryHistory'),
+  localFavorites(6, 'localFavorites'),
   ;
 
   final int code;
@@ -24,6 +25,8 @@ enum CloudConfigTypeEnum {
         return CloudConfigTypeEnum.searchHistory;
       case 5:
         return CloudConfigTypeEnum.history;
+      case 6:
+        return CloudConfigTypeEnum.localFavorites;
       default:
         throw Exception('Unknown CloudConfigTypeEnum code: $code');
     }

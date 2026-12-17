@@ -38,7 +38,7 @@ class SettingPreferencePage extends StatelessWidget {
               if (styleSetting.isInV2Layout) _buildShowBottomNavigation(),
               if (styleSetting.isInV2Layout || styleSetting.actualLayout == LayoutMode.desktop) _buildHideScroll2TopButton(),
               _buildPreloadGalleryCover(),
-              if (GetPlatform.isWindows) _buildReadGrayscale(),
+              if (GetPlatform.isWindows) _buildReadFade(),
               _buildEnableSwipeBackGesture(),
               if (styleSetting.isInV2Layout) _buildEnableLeftMenuDrawerGesture(),
               if (styleSetting.isInV2Layout) _buildQuickSearch(),
@@ -65,10 +65,10 @@ class SettingPreferencePage extends StatelessWidget {
     );
   }
 
-  Widget _buildReadGrayscale() {
-    final percent = preferenceSetting.readGrayscale;
+  Widget _buildReadFade() {
+    final percent = preferenceSetting.readFade;
     return ListTile(
-      title: const Text('Read gallery grayscale'),
+      title: const Text('Read gallery fade'),
       trailing: Text('${percent.value}%'),
       subtitle: Slider(
         min: 0,

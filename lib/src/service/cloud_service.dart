@@ -10,6 +10,7 @@ import 'package:jhentai/src/service/search_history_service.dart';
 
 import '../database/database.dart';
 import 'history_service.dart';
+import 'local_favorites.dart';
 import 'jh_service.dart';
 import 'local_block_rule_service.dart';
 import 'log.dart';
@@ -22,6 +23,7 @@ class CloudConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircle
     CloudConfigTypeEnum.quickSearch: '1.0.0',
     CloudConfigTypeEnum.searchHistory: '1.0.0',
     CloudConfigTypeEnum.blockRules: '1.0.0',
+    CloudConfigTypeEnum.localFavorites: '1.0.0',
     CloudConfigTypeEnum.history: '1.0.0',
   };
 
@@ -39,6 +41,9 @@ class CloudConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircle
     log.info('importConfig: ${config.type}');
 
     switch (config.type) {
+      case CloudConfigTypeEnum.localFavorites:
+        await localFavorites.restore(await isolateService.jsonDecodeAsync(config.config));
+        break;
       case CloudConfigTypeEnum.readIndexRecord:
         List list = await isolateService.jsonDecodeAsync(config.config);
         List<LocalConfig> readIndexRecords = list.map((e) => LocalConfig.fromJson(e)).toList();
@@ -114,6 +119,9 @@ class CloudConfigService with JHLifeCircleBeanErrorCatch implements JHLifeCircle
       case CloudConfigTypeEnum.history:
         List<GalleryHistoryV2Data> histories = await historyService.getLatest10000RawHistory();
         configValue = await isolateService.jsonEncodeAsync(histories);
+        break;
+      case CloudConfigTypeEnum.localFavorites:
+        configValue = await isolateService.jsonEncodeAsync(localFavorites.snapshot().values.toList());
         break;
     }
 

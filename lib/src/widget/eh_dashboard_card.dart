@@ -27,8 +27,7 @@ class _EHDashboardCardState extends State<EHDashboardCard> {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
+    return ClipRect(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => toRoute(

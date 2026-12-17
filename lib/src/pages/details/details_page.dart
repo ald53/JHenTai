@@ -1,3 +1,5 @@
+import '../../widget/local_favorite_controls.dart';
+import '../../service/local_favorites.dart';
 import 'package:flutter/rendering.dart';
 import '../../service/gallery_read_marks.dart';
 import 'dart:math';
@@ -6,6 +8,7 @@ import 'package:animate_do/animate_do.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:get/get.dart';
 import 'package:jhentai/src/config/ui_config.dart';
@@ -36,6 +39,8 @@ import '../../mixin/scroll_to_top_state_mixin.dart';
 import '../../service/gallery_download/gallery_download_service.dart';
 import '../../setting/preference_setting.dart';
 import '../../setting/style_setting.dart';
+import '../../setting/user_setting.dart';
+import '../watched/show_in_watched.dart';
 import '../../utils/date_util.dart';
 import '../../utils/route_util.dart';
 import '../../utils/search_util.dart';
@@ -881,9 +886,33 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
               if (GetPlatform.isWindows) _buildReadMark(context),
               _buildDownloadButton(context),
               _buildFavoriteButton(context),
+              GetBuilder<DetailsPageLogic>(
+                id: DetailsPageLogic.favoriteId,
+                global: false,
+                init: logic,
+                builder: (_) => ListenableBuilder(
+                  listenable: localFavorites,
+                  builder: (_, __) {
+                    final gallery = state.galleryDetails?.toGallery() ?? state.gallery;
+                    final group = localFavorites.groupFor(state.galleryUrl.gid);
+                    return Tooltip(
+                      message: 'localFavorites'.tr,
+                      child: IconTextButton(
+                        width: UIConfig.detailsPageActionExtent,
+                        icon: Icon(group == null ? Icons.bookmark_border : Icons.bookmark,
+                            color: group == null ? UIConfig.detailsPageActionIconColor(context) : UIConfig.favoriteTagColor[group.color]),
+                        text: Text(group?.name ?? 'local'.tr, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: UIConfig.detailsPageActionTextSize, height: 1)),
+                        onPressed: gallery == null ? null : () => chooseLocalFavorite(context, gallery),
+                      ),
+                    );
+                  },
+                ),
+              ),
               _buildRatingButton(context),
               _buildArchiveButton(context),
               _buildHHButton(context),
+              _buildShowInWatchedButton(context),
               _buildSimilarButton(context),
               _buildTorrentButton(context),
               // _buildStatisticButton(context),
@@ -924,6 +953,24 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
     );
   }
 
+  final _readIconKey = GlobalKey();
+
+  void _positionCursorOnRead() {
+    final context = _readIconKey.currentContext;
+    if (context == null) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
+    if (route.animation?.status == AnimationStatus.forward) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _positionCursorOnRead());
+      return;
+    }
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final center = box.localToGlobal(box.size.center(Offset.zero)) * View.of(context).devicePixelRatio;
+    if (!center.isFinite) return;
+    const MethodChannel('jhentai/clipboard').invokeMethod<void>('moveCursor', [center.dx.round(), center.dy.round()]);
+  }
+
   Widget _buildReadButton(BuildContext context) {
     return GetBuilder<DetailsPageLogic>(
       id: DetailsPageLogic.pageCountId,
@@ -944,11 +991,16 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
               builder: (_, AsyncSnapshot<int> snapshot) {
                 int readIndexRecord = snapshot.data ?? 0;
                 String text = (readIndexRecord == 0 ? 'read'.tr : 'P${readIndexRecord + 1}');
+                if (!disabled && logic.moveCursorToRead) {
+                  logic.moveCursorToRead = false;
+                  WidgetsBinding.instance.addPostFrameCallback((_) => _positionCursorOnRead());
+                }
 
                 return IconTextButton(
                   width: UIConfig.detailsPageActionExtent,
                   icon: Icon(
                     Icons.visibility,
+                    key: _readIconKey,
                     color: disabled ? UIConfig.detailsPageActionDisabledIconColor(context) : UIConfig.detailsPageActionIconColor(context),
                   ),
                   text: Text(
@@ -1179,6 +1231,34 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
     );
   }
 
+  /// Opens the watched list at this gallery: where it is among the
+  /// galleries of the tags watched. Needs the E-Hentai login the list
+  /// needs.
+  Widget _buildShowInWatchedButton(BuildContext context) {
+    final bool disabled = !userSetting.hasLoggedIn();
+    return IconTextButton(
+      key: const Key('showInWatchedButton'),
+      width: UIConfig.detailsPageActionExtent,
+      icon: Icon(
+        Icons.visibility_outlined,
+        color: disabled
+            ? UIConfig.detailsPageActionDisabledIconColor(context)
+            : UIConfig.detailsPageActionIconColor(context),
+      ),
+      text: Text(
+        'showInWatched'.tr,
+        style: TextStyle(
+          fontSize: UIConfig.detailsPageActionTextSize,
+          color: disabled
+              ? UIConfig.detailsPageActionDisabledIconColor(context)
+              : UIConfig.detailsPageActionTextColor(context),
+          height: 1,
+        ),
+      ),
+      onPressed: disabled ? null : () => showInWatched(state.galleryUrl.gid),
+    );
+  }
+
   Widget _buildSimilarButton(BuildContext context) {
     return GetBuilder<DetailsPageLogic>(
       id: DetailsPageLogic.detailsId,
@@ -1304,24 +1384,67 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
           }
 
           return Column(
-            children: state.galleryDetails!.tags.entries
-                .map(
-                  (entry) => Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildCategoryTag(entry.key),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Wrap(
-                          spacing: 5,
-                          runSpacing: 5,
-                          children: _buildSubTags(entry.value),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Multi-select button and search button
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: logic.toggleTagSelectionMode,
+                    icon: Icon(
+                      state.isTagSelectionMode ? Icons.close : Icons.checklist,
+                      size: 18,
+                    ),
+                    label: Text(
+                      state.isTagSelectionMode ? 'cancelMultiSelect'.tr : 'multiSelectTags'.tr,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                  if (state.isTagSelectionMode && state.selectedTags.isNotEmpty)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        IconButton(
+                          key: const Key('copySelectedTags'),
+                          onPressed: logic.copySelectedTags,
+                          icon: const Icon(Icons.copy, size: 18),
+                          tooltip: 'copySelectedTags'.tr,
+                          visualDensity: VisualDensity.compact,
                         ),
-                      ),
-                    ],
-                  ).marginOnly(top: 10),
-                )
-                .toList(),
+                        ElevatedButton.icon(
+                          onPressed: logic.searchWithSelectedTags,
+                          icon: const Icon(Icons.search, size: 18),
+                          label: Text(
+                            '${'searchSelectedTags'.tr} (${state.selectedTags.length})',
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              // Tags list
+              ...state.galleryDetails!.tags.entries
+                  .map(
+                    (entry) => Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildCategoryTag(entry.key),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 5,
+                            runSpacing: 5,
+                            children: _buildSubTags(entry.value),
+                          ),
+                        ),
+                      ],
+                    ).marginOnly(top: 10),
+                  )
+                  .toList(),
+            ],
           ).fadeIn().marginSymmetric(horizontal: UIConfig.detailPagePadding);
         },
       ),
@@ -1342,17 +1465,46 @@ class DetailsPage extends StatelessWidget with Scroll2TopPageMixin {
   }
 
   List<Widget> _buildSubTags(List<GalleryTag> tags) {
-    return tags
-        .map(
-          (tag) => EHTag(
-            tag: tag,
-            onTap: (tag) => newSearch(keyword: '${tag.tagData.namespace}:"${tag.tagData.key}\$"', forceNewRoute: true),
-            onSecondaryTap: logic.showTagDialog,
-            onLongPress: logic.showTagDialog,
-            showTagStatus: preferenceSetting.showGalleryTagVoteStatus.isTrue,
-          ),
-        )
-        .toList();
+    return tags.map((tag) {
+      bool isSelected = state.isTagSelectionMode &&
+          state.selectedTags.any((t) => t.tagData.namespace == tag.tagData.namespace && t.tagData.key == tag.tagData.key);
+
+      Widget tagWidget = EHTag(
+        tag: tag,
+        onTap: state.isTagSelectionMode
+            ? (tag) => logic.toggleTagSelection(tag)
+            : (tag) => newSearch(keyword: '${tag.tagData.namespace}:"${tag.tagData.key}\$"', forceNewRoute: true),
+        onSecondaryTap: logic.showTagDialog,
+        onLongPress: logic.showTagDialog,
+        showTagStatus: preferenceSetting.showGalleryTagVoteStatus.isTrue,
+      );
+
+      if (isSelected) {
+        return Stack(
+          children: [
+            tagWidget,
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check,
+                  size: 12,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        );
+      }
+
+      return tagWidget;
+    }).toList();
   }
 
   Widget buildComments() {

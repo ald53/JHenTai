@@ -12,7 +12,8 @@ import '../../../../model/read_page_info.dart';
 import '../../../../routes/routes.dart';
 import '../../../../service/local_config_service.dart';
 import '../../../../service/local_gallery_service.dart';
-import '../../../../service/storage_service.dart';
+import '../../../../service/path_service.dart';
+import '../../../../service/log.dart';
 import '../../../../setting/read_setting.dart';
 import '../../../../utils/process_util.dart';
 import '../../../../utils/route_util.dart' as route;
@@ -82,27 +83,56 @@ mixin LocalGalleryDownloadPageLogicMixin on GetxController {
     update([bodyId]);
   }
 
+  bool _openingGallery = false;
+
   Future<void> goToReadPage(LocalGallery gallery) async {
+    if (_openingGallery) {
+      return;
+    }
     if (readSetting.useThirdPartyViewer.isTrue && readSetting.thirdPartyViewerPath.value != null) {
       openThirdPartyViewer(gallery.path);
-    } else {
-      String? string = await localConfigService.read(configKey: ConfigEnum.readIndexRecord, subConfigKey: gallery.cover.path!);
-      int readIndexRecord = (string == null ? 0 : (int.tryParse(string) ?? 0));
+      return;
+    }
 
-      List<GalleryImage> images = localGalleryService.getGalleryImages(gallery);
+    _openingGallery = true;
+    Directory? staging;
+    try {
+      final progressKey = gallery.isZip ? gallery.path : gallery.cover.path!;
+      final saved = await localConfigService.read(configKey: ConfigEnum.readIndexRecord, subConfigKey: progressKey);
+      if (gallery.isZip) {
+        toast('unpacking'.tr);
+        staging = await pathService.tempDir.createTemp('JHenTaiZip-');
+      }
+      final List<GalleryImage> images = await localGalleryService.getGalleryImages(gallery, staging);
+      if (images.isEmpty) {
+        toast('getUnpackedImagesFailedMsg'.tr);
+        return;
+      }
 
-      route.toRoute(
+      await route.toRoute(
         Routes.read,
         arguments: ReadPageInfo(
           mode: ReadMode.local,
           galleryTitle: gallery.title,
-          initialIndex: readIndexRecord,
+          initialIndex: (int.tryParse(saved ?? '') ?? 0).clamp(0, images.length - 1),
           pageCount: images.length,
-          readProgressRecordStorageKey: gallery.cover.path!,
+          readProgressRecordStorageKey: progressKey,
           images: images,
           useSuperResolution: false,
         ),
       );
+    } catch (error, stack) {
+      log.error('Failed to open local gallery', error, stack);
+      toast('getUnpackedImagesFailedMsg'.tr);
+    } finally {
+      _openingGallery = false;
+      if (staging != null) {
+        try {
+          await staging.delete(recursive: true);
+        } on FileSystemException catch (error) {
+          log.error('Failed to clean up temporary comic pages', error);
+        }
+      }
     }
   }
 

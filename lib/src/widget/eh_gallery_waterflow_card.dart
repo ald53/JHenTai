@@ -1,3 +1,4 @@
+import 'local_favorite_controls.dart';
 import 'dart:collection';
 import 'dart:math';
 
@@ -20,6 +21,7 @@ import 'eh_gallery_list_card_.dart';
 import 'eh_image.dart';
 
 class EHGalleryWaterFlowCard extends StatelessWidget {
+  static const double cardMargin = 4;
   final Gallery gallery;
   final bool downloaded;
   final ListMode listMode;
@@ -49,6 +51,8 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
 
   Widget _buildCard(BuildContext context) {
     Widget child = Card(
+      margin: const EdgeInsets.all(cardMargin),
+      shape: const RoundedRectangleBorder(),
       child: listMode == ListMode.waterfallFlowSmall
           ? _buildSmallCard(context)
           : listMode == ListMode.waterfallFlowMedium
@@ -101,6 +105,7 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
                 _buildRatingBar(context),
                 const Expanded(child: SizedBox()),
                 if (downloaded) _buildDownloadIcon().marginOnly(right: 2),
+                LocalFavoriteBadge(gid: gallery.gid),
                 if (gallery.isFavorite) _buildFavoriteIcon().marginOnly(right: 2),
                 if (gallery.pageCount != null) _buildPageCount(),
               ],
@@ -125,6 +130,7 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
                 _buildRatingBar(context),
                 const Expanded(child: SizedBox()),
                 if (downloaded) _buildDownloadIcon(),
+                LocalFavoriteBadge(gid: gallery.gid),
                 if (gallery.isFavorite) _buildFavoriteIcon().marginOnly(left: 2),
                 _buildCategory().marginOnly(left: 4, right: 4),
                 if (gallery.language != null) _buildLanguage().marginOnly(right: 2),
@@ -160,12 +166,6 @@ class EHGalleryWaterFlowCard extends StatelessWidget {
           containerWidth: fittedSizes.destination.width,
           containerColor: UIConfig.waterFallFlowCardBackGroundColor(context),
           heroTag: gallery.blockedByLocalRules ? null : gallery.cover,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(listMode == ListMode.waterfallFlowBig ? 12 : 8),
-            topRight: Radius.circular(listMode == ListMode.waterfallFlowBig ? 12 : 8),
-            bottomLeft: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 8),
-            bottomRight: Radius.circular(listMode == ListMode.waterfallFlowBig || listMode == ListMode.waterfallFlowMedium ? 0 : 8),
-          ),
         );
       },
     );

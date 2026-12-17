@@ -229,7 +229,12 @@ class _ReadPageState extends State<ReadPage> with ScrollStatusListener, WindowLi
   Widget _buildPageNoInfo() {
     return GetBuilder<ReadPageLogic>(
       id: logic.pageNoId,
-      builder: (_) => Text('${state.readPageInfo.currentImageIndex + 1}/${state.readPageInfo.pageCount}'),
+      builder: (_) {
+        final index = state.readPageInfo.currentImageIndex;
+        final resolution = state.pageResolutions[index];
+        final page = '${index + 1}/${state.readPageInfo.pageCount}';
+        return Text(resolution == null ? page : '$resolution   $page');
+      },
     );
   }
 

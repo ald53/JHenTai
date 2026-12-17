@@ -247,7 +247,7 @@ class UIConfig {
   static const double detailsPageHeaderHeight = 200;
   static const double detailsPageCoverHeight = 200;
   static const double detailsPageCoverWidth = 140;
-  static const double detailsPageCoverBorderRadius = 8;
+  static const double detailsPageCoverBorderRadius = 0;
   static const double detailsPageTitleTextSize = 15;
   static const double detailsPageTitleLetterSpacing = 0;
   static const double detailsPageTitleTextHeight = 1.3;
@@ -311,7 +311,7 @@ class UIConfig {
 
   static Color downloadPageCardSelectedColor(BuildContext context) => Theme.of(context).colorScheme.primaryContainer;
 
-  static const double downloadPageCardBorderRadius = 12;
+  static const double downloadPageCardBorderRadius = 0;
 
   static BoxShadow downloadPageCardShadow(BuildContext context) => BoxShadow(
         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),

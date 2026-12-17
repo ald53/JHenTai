@@ -1,3 +1,5 @@
+import 'package:get/get.dart' show RxBool;
+import '../../setting/user_setting.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -28,6 +30,11 @@ class FavoritePageLogic extends BasePageLogic {
 
   @override
   bool get autoLoadNeedLogin => true;
+
+  @override
+  bool get autoLoadForFirstTime => userSetting.hasLoggedIn();
+
+  final showLocal = RxBool(!userSetting.hasLoggedIn());
 
   @override
   final FavoritePageState state = FavoritePageState();

@@ -55,6 +55,10 @@ enum ConfigEnum {
   tagSearchOrderOptimizationServiceLoadingState('TagSearchOrderOptimizationServiceLoadingState'),
   displayBlockingRulesGroup('displayBlockingRulesGroup'),
 
+  localFavorites('localFavorites'),
+  watchedRead('watchedRead'),
+  watchedBookmarks('watchedBookmarks'),
+
   /// cache
   isSpreadPage('isSpreadPage'),
   galleryImageHash('galleryImageHash'),
